@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contractor Invoice Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#f3f4f7; --surface:#ffffff; --ink:#1b2230; --muted:#5d6678; --line:#dfe2ea;
+  --accent:#2747b8; --accent-soft:#e7ecfb; --yes:#1d7a4f; --yes-soft:#e3f4ea; --no:#6b7280; --no-soft:#eef0f3;
+  --warn-soft:#fff4dc; --warn:#8a5a00;
+  --font-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#12151c; --surface:#1a1f29; --ink:#e7eaf1; --muted:#9aa3b5; --line:#2c3341;
+  --accent:#8ea6ff; --accent-soft:#232c48; --yes:#6fd1a0; --yes-soft:#16342a; --no:#a0a7b4; --no-soft:#252a33;
+  --warn-soft:#3a2f14; --warn:#f1c76b; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 16px 48px}
+header.top{margin-bottom:20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}
+header.top > div{min-width:0;flex:1 1 320px}
+.newsheet{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.85rem}
+.btn.danger{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+h1{font-size:1.6rem;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:2px 0 0;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}
+.panel h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px;font-weight:600}
+.section+.section{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fields .full{grid-column:1/-1}
+.hint{font-size:.78rem;color:var(--muted);font-weight:400}
+@media (max-width:480px){.fields{grid-template-columns:minmax(0,1fr)}}
+label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:500;color:var(--muted)}
+input,select,textarea{font:inherit;font-size:.95rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:60px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--muted);font-size:.9rem;cursor:pointer;display:block;position:relative}
+.drop strong{color:var(--accent)}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.filelist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.filelist li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;font-size:.88rem;min-width:0}
+.filelist .fname{overflow-wrap:anywhere;min-width:0}
+.filelist .del{height:28px}
+.genrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:10px}
+.check{flex-direction:row;align-items:center;gap:6px;font-size:.85rem;color:var(--ink)}
+.check input{width:auto}
+.lines-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.bulk{display:flex;gap:6px;align-items:center;font-size:.8rem;color:var(--muted)}
+.bulk button{font:inherit;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:4px 8px;cursor:pointer}
+.lines{display:flex;flex-direction:column;gap:8px}
+.line{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:8px}
+.line .c-date{grid-column:span 3}.line .c-prop{grid-column:span 4}.line .desc{grid-column:span 5}
+.line .c-type{grid-column:span 4}.line .c-val{grid-column:span 3}.line .c-own{grid-column:span 4}.line .del{grid-column:span 1;justify-self:end}
+.propnew{display:flex;gap:6px}.propnew input{flex:1}.propnew .btn{padding:6px 10px}
+@media (max-width:700px){.line .c-date,.line .c-prop,.line .c-val,.line .c-own{grid-column:span 6}.line .desc,.line .c-type{grid-column:span 12}.line .del{grid-column:span 12}}
+.line label{font-size:.72rem}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;height:38px}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--muted);font:inherit;font-size:.78rem;font-weight:600;cursor:pointer;padding:0 4px}
+.seg button[aria-pressed="true"].y{background:var(--yes-soft);color:var(--yes)}
+.seg button[aria-pressed="true"].n{background:var(--no-soft);color:var(--ink)}
+.seg button[aria-pressed="true"].k{background:var(--accent-soft);color:var(--accent)}
+.del{border:0;background:none;color:var(--muted);font-size:1.2rem;cursor:pointer;height:38px;border-radius:6px}
+.del:hover{color:var(--ink);background:var(--bg)}
+.receipt{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:.82rem;color:var(--muted)}
+.receipt img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.receipt .pick{position:relative;overflow:hidden}
+.receipt .pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.receipt .warn{color:var(--warn)}
+.rtag{display:inline-block;margin-left:6px;font-size:.7rem;font-weight:600;color:var(--accent)}
+.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.thumbs figure{margin:0;font-size:.75rem;color:var(--muted);max-width:120px}
+.thumbs img{width:120px;height:120px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
+.btn{font:inherit;font-weight:600;font-size:.9rem;border-radius:8px;padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.ghost{border-style:dashed;color:var(--accent);background:transparent}
+.btn.small{font-size:.8rem;padding:6px 10px}
+.btn:disabled{opacity:.6;cursor:wait}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.saverow{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:.82rem}
+.status{font-size:.85rem;color:var(--muted);min-height:1.3em;margin-top:8px}
+.flag{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:.85rem;margin-top:12px}
+.backup{margin-top:14px;font-size:.8rem;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.backup .pick{position:relative;overflow:hidden}
+.backup .pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:28px;position:sticky;top:16px;min-width:0}
+@media (max-width:960px){.sheet{position:static}}
+.sheet-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:2px solid var(--ink)}
+.sheet-head .word{font-size:1.9rem;font-weight:700;letter-spacing:.04em;line-height:1}
+.meta{display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:.85rem;align-content:start;margin:0}
+.meta dt{color:var(--muted)} .meta dd{margin:0;text-align:right}
+.parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+.parties .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.parties .who{font-weight:600}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:480px}
+th{text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:6px;border-bottom:1px solid var(--line)}
+td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th.r,td.r{text-align:right}
+.pill{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:999px}
+.pill.y{background:var(--yes-soft);color:var(--yes)} .pill.n{background:var(--no-soft);color:var(--no)}
+.totals{margin-left:auto;margin-top:14px;width:min(100%,320px);display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:.88rem}
+.totals .grand{font-size:1.1rem;font-weight:700;border-top:2px solid var(--ink);padding-top:6px;margin-top:4px}
+.notes{margin-top:14px;font-size:.85rem;color:var(--muted);white-space:pre-wrap}
+.empty{color:var(--muted);text-align:center;padding:18px 0}
+.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Contractor Invoice Builder</h1>
+      <p class="sub">Upload a contractor's invoice or Clockify report (PDF), or type the lines in. Mark each line Bill to owner Yes or No, then save a PDF or copy it into an email. Everything is saved in this browser.</p>
+    </div>
+    <div class="newsheet">
+      <button type="button" class="btn primary" id="newSheet">+ New sheet</button>
+      <span id="newConfirm" hidden>Clear everything, including receipt photos? <button type="button" class="btn danger" id="newYes">Yes, clear it</button> <button type="button" class="btn" id="newNo">Cancel</button></span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <form class="panel" id="form" autocomplete="off" onsubmit="return false">
+      <div class="section">
+        <h2>Upload PDFs or receipt photos</h2>
+        <label class="drop" id="drop" for="pdfs">
+          <input type="file" id="pdfs" accept="application/pdf,.pdf,image/*,.jpg,.jpeg,.png,.webp" multiple>
+          <span><strong>Choose files</strong> or drop them here. Clockify reports and typed PDF invoices fill in the lines. Receipt photos (JPG, PNG) become reimbursement lines with the photo attached.</span>
+        </label>
+        <ul class="filelist" id="fileList"></ul>
+        <div class="genrow" id="genRow" hidden>
+          <button type="button" class="btn primary" id="genBtn" disabled>Generate lines</button>
+          <label class="check"><input type="checkbox" id="replaceLines" checked> Replace the lines already on the invoice</label>
+        </div>
+        <div class="status" id="upStatus" role="status"></div>
+      </div>
+
+      <div class="section">
+        <h2>Who and when</h2>
+        <div class="fields">
+          <label>Contractor<select id="pick"></select></label>
+          <label id="nameWrap" hidden>New contractor name<input id="name" type="text" placeholder="First and last name"></label>
+          <label>Invoice #<input id="invno" type="text" class="num">
+            <span class="hint">Counts up per contractor: 001, 002, …</span></label>
+          <label>Paid by<select id="payby"><option value="">Not set</option><option value="ACH">ACH</option><option value="Check">Check</option></select></label>
+          <label class="full">Contractor mailing address<textarea id="address" rows="2" placeholder="Needed when paying by check"></textarea></label>
+          <label>Bill to<input id="billto" type="text"></label>
+          <label>Invoice date<input id="invdate" type="date"></label>
+          <label class="full"><span id="periodLabel">Pay period (Monday–Sunday, every 2 weeks)</span><select id="period"></select>
+            <span class="hint" id="periodHint"></span></label>
+          <label id="pstartWrap" hidden>Pay period start<input id="pstart" type="date"></label>
+          <label id="pendWrap" hidden>Pay period end<input id="pend" type="date"></label>
+          <label>Hourly rate ($/hr)<input id="rate" type="number" min="0" step="0.01" class="num" inputmode="decimal" placeholder="Needed for hour lines"></label>
+          <label>Standing flat pay ($ per period)<input id="flatAmt" type="number" min="0" step="0.01" class="num" inputmode="decimal" placeholder="Only if paid a set amount"></label>
+          <label>Pay schedule<select id="cadence"><option value="biweekly">Every 2 weeks (Mon–Sun)</option><option value="monthly">Monthly (calendar month)</option></select></label>
+          <div class="saverow"><button type="button" class="btn" id="saveCon">Save contractor &amp; rates</button><span class="muted" id="conHint"></span></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="lines-head">
+          <h2 style="margin:0">Lines</h2>
+          <div class="bulk">Bill to owner, all lines:
+            <button type="button" id="allYes">Yes</button><button type="button" id="allNo">No</button>
+          </div>
+        </div>
+        <div class="lines" id="lines"></div>
+        <div class="actions" style="margin-top:10px">
+          <button type="button" class="btn ghost" id="addHours">+ Hours line</button>
+          <button type="button" class="btn ghost" id="addFlat">+ Flat fee line</button>
+          <button type="button" class="btn ghost" id="addReimb">+ Reimbursement</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Note on invoice</h2>
+        <label>Optional note<textarea id="note" placeholder="Anything the bookkeeper should know"></textarea></label>
+      </div>
+
+      <div class="section">
+        <div class="actions">
+          <button type="button" class="btn primary" id="savePdf">Save as PDF</button>
+          <button type="button" class="btn" id="copyText">Copy for email</button>
+        </div>
+        <div class="status" id="status" role="status"></div>
+        <textarea id="copyFallback" hidden readonly rows="8"></textarea>
+        <div class="backup">
+          Contractors, rates, invoice numbers and properties are saved in this browser.
+          <button type="button" class="btn small" id="backupBtn">Download backup</button>
+          <span class="btn small pick">Restore backup<input type="file" id="restoreFile" accept=".json,application/json" aria-label="Restore backup file"></span>
+        </div>
+      </div>
+    </form>
+
+    <article class="sheet" id="sheet" aria-label="Invoice preview"></article>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+(function(){
+  const KEY = "standalone-invoice-v1", CKEY = "standalone-contractors-v1", PKEY = "standalone-properties-v1";
+  const $ = id => document.getElementById(id);
+  const money = n => "$" + (Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const hrs = n => (Number(n)||0).toLocaleString("en-US",{maximumFractionDigits:2});
+  const fmt = s => { if(!s) return "—"; const [y,m,d]=s.split("-"); return `${+m}/${+d}/${y}`; };
+  const uid = () => Math.random().toString(36).slice(2,9);
+  const local = d => new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const esc = s => { const d=document.createElement("div"); d.textContent=s??""; return d.innerHTML; };
+  const slug = s => String(s||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  const status = t => { $("status").textContent=t; };
+  const upStatus = t => { $("upStatus").textContent=t; };
+  function download(blob, name){
+    const url=URL.createObjectURL(blob), a=document.createElement("a");
+    a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }
+
+  /* ---------- Saved contractors ---------- */
+  const DEFAULT_CONS=[
+    {id:"lillie-krenzin",name:"Lillie Krenzin",rate:20,billto:"Sojora",flat:"",cadence:"monthly"},
+    {id:"kt-and-louis-rivera",name:"KT and Louis Rivera",rate:"",billto:"Sojora",flat:300,cadence:"biweekly"},
+    {id:"nicole-krenzin",name:"Nicole Krenzin",rate:27.5,billto:"Sojora",flat:"",cadence:"biweekly",lastInvno:2},
+    {id:"mayra-g-torres",name:"Mayra G Torres",rate:0,billto:"Owners",flat:"",cadence:"monthly",payby:"Check",address:"",lastInvno:1}
+  ];
+  let contractors=[];
+  try{ const raw=localStorage.getItem(CKEY); if(raw) contractors=JSON.parse(raw)||[]; }catch(e){}
+  { const have=new Set(contractors.map(c=>c.id)); DEFAULT_CONS.forEach(c=>{ if(!have.has(c.id)) contractors.push(Object.assign({},c)); }); }
+  const saveCons = () => { try{ localStorage.setItem(CKEY, JSON.stringify(contractors)); }catch(e){} };
+  saveCons();
+  const findCon = name => { const id=slug(name); return contractors.find(c=>c.id===id); };
+  const pad3 = n => String(n).padStart(3,"0");
+  const invNum = s => { const m=String(s||"").match(/^0*(\d+)$/); return m?Number(m[1]):null; };
+  const nextInvno = c => pad3((Number(c&&c.lastInvno)||0)+1);
+  function recordInvno(){
+    const c=findCon(state.name), n=invNum(state.invno); if(!c||n===null) return;
+    if(n<=(Number(c.lastInvno)||0)) return;
+    c.lastInvno=n; saveCons(); syncPick();
+  }
+
+  /* ---------- Saved properties ---------- */
+  const DEFAULT_PROPS=["Roding","London","Fairway","Lancaster","26th Street","Lomond","9th","Nottingham","Purfleet","Stratton","3rd","Swanage","Benton","Hope","Wheatley","Brookhaven","Reading"];
+  let properties=[];
+  try{ const raw=localStorage.getItem(PKEY); if(raw) properties=JSON.parse(raw)||[]; }catch(e){}
+  if(!properties.length) properties=DEFAULT_PROPS.slice();
+  const saveProps = () => { try{ localStorage.setItem(PKEY, JSON.stringify(properties)); }catch(e){} };
+  function addProperty(name){
+    name=String(name||"").trim(); if(!name) return null;
+    const hit=properties.find(p=>p.toLowerCase()===name.toLowerCase()); if(hit) return hit;
+    properties.push(name); saveProps(); return name;
+  }
+  const propKey = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+  function splitProperty(text){
+    const t=String(text||""); if(!t.trim()) return null;
+    const sorted=[...properties].sort((a,b)=>b.length-a.length);
+    for(const p of sorted){
+      const e=p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      const re=new RegExp("(^|[^a-z0-9])(\\d+\\s*)?"+e+"(?![a-z0-9])","i");
+      const m=t.match(re);
+      if(m){ const rest=(t.slice(0,m.index+m[1].length)+" "+t.slice(m.index+m[0].length)).replace(/\s+/g," ").replace(/\s+(at|for|@|in|to)\s*$/i,"").replace(/^(at|for|@)\s+/i,"").replace(/^[\s\-–—:,|]+|[\s\-–—:,|]+$/g,"").trim();
+        return {property:p, rest}; }
+    }
+    return null;
+  }
+  function propOptions(sel){
+    const sorted=[...properties].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+    if(sel && !sorted.includes(sel)) sorted.unshift(sel);
+    return '<option value="">No property</option>'+sorted.map(p=>`<option value="${esc(p)}"${p===sel?" selected":""}>${esc(p)}</option>`).join("")+'<option value="__new">+ Add a property…</option>';
+  }
+
+  /* ---------- Pay periods ---------- */
+  const PERIOD_ANCHOR = "2026-10-12";
+  const dUTC = iso => { const [y,m,d]=iso.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)); };
+  const isoUTC = d => d.toISOString().slice(0,10);
+  const addDays = (iso,n) => { const d=dUTC(iso); d.setUTCDate(d.getUTCDate()+n); return isoUTC(d); };
+  const shortDate = iso => dUTC(iso).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
+  const monthName = iso => dUTC(iso).toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"});
+  const today = () => local(new Date());
+  function firstMonday(y,m){ const d=new Date(Date.UTC(y,m,1)); const off=(8-d.getUTCDay())%7; d.setUTCDate(1+off); return isoUTC(d); }
+  const PERIODS = {
+    biweekly: {
+      at(k){ const start=addDays(PERIOD_ANCHOR,14*k), end=addDays(start,13); return {start,end,submit:addDays(end,1),send:addDays(end,2)}; },
+      index(iso){ return Math.floor((dUTC(iso)-dUTC(PERIOD_ANCHOR))/86400000/14); },
+      label(p){ return `${shortDate(p.start)} – ${shortDate(p.end)}, ${p.end.slice(0,4)}`; }
+    },
+    monthly: {
+      at(k){ const y=Math.floor(k/12), m=((k%12)+12)%12; const start=isoUTC(new Date(Date.UTC(y,m,1))), end=isoUTC(new Date(Date.UTC(y,m+1,0)));
+        const submit=firstMonday(y,m+1); return {start,end,submit,send:addDays(submit,1)}; },
+      index(iso){ const [y,m]=iso.split("-").map(Number); return y*12+(m-1); },
+      label(p){ return monthName(p.start); }
+    }
+  };
+  const cadenceFor = name => { const c=findCon(name); return c&&c.cadence==="monthly"?"monthly":"biweekly"; };
+  function currentToInvoice(mode){ const P=PERIODS[mode||"biweekly"]; let k=P.index(today())-2; while(P.at(k).send<today()) k++; return P.at(k); }
+
+  function blank(){
+    const per=currentToInvoice("biweekly");
+    return {name:"",invno:"",billto:"",invdate:per.submit<today()?today():per.submit,pstart:per.start,pend:per.end,rate:"",note:"",address:"",payby:"",lines:[]};
+  }
+
+  let state;
+  try{ const raw=localStorage.getItem(KEY); state=raw?JSON.parse(raw):null; }catch(e){ state=null; }
+  if(!state || !Array.isArray(state.lines)) state=blank();
+  let storageFull=false;
+  const persist = () => { try{ localStorage.setItem(KEY, JSON.stringify(state)); storageFull=false; }catch(e){ storageFull=true; } };
+
+  const fieldIds=["name","invno","billto","invdate","pstart","pend","rate","note","address","payby"];
+  function fillForm(){ fieldIds.forEach(k=>{ $(k).value=state[k]??""; }); renderLines(); syncPick(); syncPeriod(); }
+
+  function syncPeriod(){
+    const mode=cadenceFor(state.name), P=PERIODS[mode], kNow=P.index(currentToInvoice(mode).start);
+    $("periodLabel").textContent = mode==="monthly" ? "Pay period (monthly, submitted the first Monday of the next month)" : "Pay period (Monday–Sunday, every 2 weeks)";
+    const opts=[];
+    for(let k=kNow;k<=kNow+4;k++){
+      const p=P.at(k), tag=k===kNow?" · next due":"";
+      opts.push(`<option value="${p.start}">${P.label(p)} · submit Mon ${shortDate(p.submit)}, to Sherry Tue ${shortDate(p.send)}${tag}</option>`);
+    }
+    opts.push('<option value="custom">Custom dates…</option>');
+    const sel=$("period"); sel.innerHTML=opts.join("");
+    const k=state.pstart?P.index(state.pstart):null;
+    const match = k!==null && P.at(k).start===state.pstart && P.at(k).end===state.pend && k>=kNow && k<=kNow+4;
+    sel.value = match ? state.pstart : "custom";
+    const custom = sel.value==="custom";
+    $("pstartWrap").hidden=!custom; $("pendWrap").hidden=!custom;
+    $("periodHint").textContent = custom ? "Using custom dates." : `Covers ${fmt(state.pstart)} through ${fmt(state.pend)}.`;
+  }
+  function setPeriod(p){
+    state.pstart=p.start; state.pend=p.end; state.invdate=p.submit<today()?today():p.submit;
+    ["pstart","pend","invdate"].forEach(k=>$(k).value=state[k]);
+  }
+  $("period").addEventListener("change",()=>{
+    const v=$("period").value;
+    if(v==="custom"){ $("pstartWrap").hidden=false; $("pendWrap").hidden=false; $("periodHint").textContent="Using custom dates."; return; }
+    const P=PERIODS[cadenceFor(state.name)]; setPeriod(P.at(P.index(v)));
+    state.lines.forEach(l=>{ if(l.standing) l.desc=`Flat pay, ${shortDate(state.pstart)}–${shortDate(state.pend)}`; });
+    renderLines(); update(); syncPeriod();
+  });
+  fieldIds.forEach(k=>$(k).addEventListener("input",()=>{ state[k]=$(k).value; update(); }));
+
+  const isAmt = l => l.kind==="flat" || l.kind==="reimb";
+  const lineAmount = (l,rate) => isAmt(l) ? (Number(l.amount)||0) : (Number(l.hours)||0)*rate;
+
+  // Shrink a receipt photo to a JPEG (long side 1400px) so it fits in the browser and the PDF.
+  function shrinkImage(file){
+    return new Promise((resolve,reject)=>{
+      const url=URL.createObjectURL(file), img=new Image();
+      img.onload=()=>{ const max=1400, k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+        const w=Math.round(img.naturalWidth*k), h=Math.round(img.naturalHeight*k);
+        const cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+        const cx=cv.getContext("2d"); cx.fillStyle="#fff"; cx.fillRect(0,0,w,h); cx.drawImage(img,0,0,w,h);
+        URL.revokeObjectURL(url); resolve({data:cv.toDataURL("image/jpeg",0.72),w,h}); };
+      img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error("That file isn't a photo this browser can open. Try a JPG or PNG.")); };
+      img.src=url;
+    });
+  }
+
+  function renderLines(){
+    const box=$("lines"); box.innerHTML="";
+    if(!state.lines.length){ box.innerHTML='<p class="muted" style="margin:0">No lines yet. Upload a PDF or add a line.</p>'; return; }
+    state.lines.forEach((ln,i)=>{
+      const amt=isAmt(ln), k=ln.kind;
+      const row=document.createElement("div"); row.className="line";
+      row.innerHTML=`
+        <label class="c-date">Date<input type="date" id="d-${ln.id}"></label>
+        <label class="c-prop">Property
+          <select id="p-${ln.id}">${propOptions(ln.property||"")}</select>
+          <span class="propnew" hidden><input type="text" placeholder="New property name" aria-label="New property name"><button type="button" class="btn">Add</button></span></label>
+        <label class="desc">Description<input type="text" id="w-${ln.id}" placeholder="${k==="reimb"?"What was bought":""}"></label>
+        <label class="c-type">Type<span class="seg" role="group" aria-label="Line type">
+          <button type="button" class="k t-h" aria-pressed="${k==="hours"}">Hrs</button>
+          <button type="button" class="k t-f" aria-pressed="${k==="flat"}">Flat</button>
+          <button type="button" class="k t-r" aria-pressed="${k==="reimb"}">Reimb</button></span></label>
+        <label class="c-val">${amt?"Amount ($)":"Hours"}<input type="number" min="0" step="${amt?"0.01":"0.25"}" inputmode="decimal" class="num" id="v-${ln.id}"></label>
+        <label class="c-own">Bill to owner?<span class="seg" role="group" aria-label="Bill to owner">
+          <button type="button" class="y" aria-pressed="${!!ln.owner}">Yes</button>
+          <button type="button" class="n" aria-pressed="${!ln.owner}">No</button></span></label>
+        <button type="button" class="del" aria-label="Remove line ${i+1}" title="Remove line">×</button>
+        ${k==="reimb"?`<div class="receipt">
+          ${ln.receipt?`<img src="${ln.receipt}" alt="Receipt photo for line ${i+1}">`:""}
+          <span class="btn pick">${ln.receipt?"Replace photo":"Attach receipt photo"}<input type="file" accept="image/*" id="r-${ln.id}" aria-label="Attach receipt photo"></span>
+          ${ln.receipt?`<button type="button" class="btn rm">Remove photo</button>`:`<span class="warn">No receipt attached yet.</span>`}
+        </div>`:""}`;
+      box.appendChild(row);
+      const d=row.querySelector(`#d-${ln.id}`), w=row.querySelector(`#w-${ln.id}`), v=row.querySelector(`#v-${ln.id}`);
+      d.value=ln.date||""; w.value=ln.desc||""; v.value=(amt?ln.amount:ln.hours)??"";
+      d.addEventListener("input",()=>{ln.date=d.value;update();});
+      w.addEventListener("input",()=>{ln.desc=w.value;update();});
+      v.addEventListener("input",()=>{ if(isAmt(ln)) ln.amount=v.value; else ln.hours=v.value; update();});
+      const ps=row.querySelector(`#p-${ln.id}`), pn=row.querySelector(".propnew"), pi=pn.querySelector("input"), pb=pn.querySelector("button");
+      ps.addEventListener("change",()=>{
+        if(ps.value==="__new"){ pn.hidden=false; pi.focus(); return; }
+        pn.hidden=true; ln.property=ps.value; update();
+      });
+      const commitProp=()=>{ const name=addProperty(pi.value); if(!name){ pi.focus(); return; } ln.property=name; renderLines(); update(); status(`${name} added to the property list.`); };
+      pb.addEventListener("click",commitProp);
+      pi.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); commitProp(); } if(e.key==="Escape"){ pn.hidden=true; ps.value=ln.property||""; } });
+      const setKind=nk=>{ if(ln.kind!==nk){ ln.kind=nk; if(nk==="reimb") ln.owner=true; renderLines(); update(); } };
+      row.querySelector(".t-h").addEventListener("click",()=>setKind("hours"));
+      row.querySelector(".t-f").addEventListener("click",()=>setKind("flat"));
+      row.querySelector(".t-r").addEventListener("click",()=>setKind("reimb"));
+      const y=row.querySelector(".seg button.y"), n=row.querySelector(".seg button.n");
+      y.addEventListener("click",()=>{ln.owner=true;y.setAttribute("aria-pressed","true");n.setAttribute("aria-pressed","false");update();});
+      n.addEventListener("click",()=>{ln.owner=false;n.setAttribute("aria-pressed","true");y.setAttribute("aria-pressed","false");update();});
+      row.querySelector(".del").addEventListener("click",()=>{ state.lines=state.lines.filter(x=>x.id!==ln.id); renderLines(); update(); });
+      const rf=row.querySelector(`#r-${ln.id}`);
+      if(rf) rf.addEventListener("change",async()=>{
+        const f=rf.files&&rf.files[0]; if(!f) return;
+        let r; try{ r=await shrinkImage(f); }catch(e){ status(e.message); return; }
+        ln.receipt=r.data; ln.rw=r.w; ln.rh=r.h; ln.owner=true;
+        renderLines(); update();
+        status("Receipt attached. Fill in the date and amount. Bill to owner is set to Yes."+(storageFull?" This browser is out of space to remember the photo after a reload, so save the PDF now.":""));
+      });
+      const rm=row.querySelector(".rm");
+      if(rm) rm.addEventListener("click",()=>{ delete ln.receipt; delete ln.rw; delete ln.rh; renderLines(); update(); });
+    });
+  }
+
+  function calc(){
+    const rate=Number(state.rate)||0;
+    const lines=state.lines.filter(l=>lineAmount(l,1)>0 || Number(l.hours)>0 || (l.desc||"").trim() || l.receipt);
+    let h=0,hAmt=0,flat=0,reimb=0,owner=0,total=0;
+    lines.forEach(l=>{ const a=lineAmount(l,rate); total+=a;
+      if(l.kind==="flat") flat+=a; else if(l.kind==="reimb") reimb+=a; else { h+=Number(l.hours)||0; hAmt+=a; }
+      if(l.owner) owner+=a; });
+    const missing=lines.filter(l=>l.kind==="reimb"&&!l.receipt).length;
+    return {rate,lines,h,hAmt,flat,reimb,total,owner,needsRate:h>0&&!rate,missing};
+  }
+
+  function renderSheet(){
+    const c=calc();
+    const rows = c.lines.length ? c.lines.map(l=>{
+      const amt=isAmt(l);
+      return `<tr><td class="num">${fmt(l.date)}</td><td>${esc(l.property)||"<span class='muted'>—</span>"}</td><td>${esc(l.desc)||"—"}${l.kind==="reimb"?`<span class="rtag">${l.receipt?"Reimbursement · receipt":"Reimbursement · no receipt"}</span>`:""}</td>
+        <td class="r num">${amt?"—":hrs(l.hours)}</td>
+        <td class="r num">${money(lineAmount(l,c.rate))}</td>
+        <td class="r"><span class="pill ${l.owner?"y":"n"}">${l.owner?"YES":"NO"}</span></td></tr>`;}).join("")
+      : `<tr><td colspan="6" class="empty">Lines you add or upload show up here.</td></tr>`;
+    $("sheet").innerHTML=`
+      <div class="sheet-head">
+        <div><div class="word">INVOICE</div><div style="margin-top:8px;font-weight:600">${esc(state.name)||"Contractor name"}</div>${state.address?`<div class="muted" style="white-space:pre-line;font-size:.85rem;margin-top:2px">${esc(state.address)}</div>`:""}</div>
+        <dl class="meta">
+          <dt>Invoice #</dt><dd class="num">${esc(state.invno)||"—"}</dd>
+          <dt>Date</dt><dd class="num">${fmt(state.invdate)}</dd>
+          ${state.payby?`<dt>Paid by</dt><dd>${esc(state.payby)}</dd>`:""}
+          <dt>Hourly rate</dt><dd class="num">${c.rate?money(c.rate)+"/hr":"—"}</dd>
+        </dl>
+      </div>
+      <div class="parties">
+        <div><div class="lbl">Bill to</div><div class="who">${esc(state.billto)||"—"}</div></div>
+        <div><div class="lbl">Pay period</div><div class="who num">${fmt(state.pstart)} – ${fmt(state.pend)}</div></div>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Date</th><th>Property</th><th>Description</th><th class="r">Hours</th><th class="r">Amount</th><th class="r">Bill owner</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      <div class="totals">
+        ${c.h?`<span>Hours (${hrs(c.h)} hrs)</span><span class="r num">${money(c.hAmt)}</span>`:""}
+        ${c.flat?`<span>Flat fees</span><span class="r num">${money(c.flat)}</span>`:""}
+        ${c.reimb?`<span>Reimbursements</span><span class="r num">${money(c.reimb)}</span>`:""}
+        <span class="grand">Total due</span><span class="grand r num">${money(c.total)}</span>
+      </div>
+      ${c.needsRate?`<div class="flag">Hourly rate is blank, so the ${hrs(c.h)} hours aren't counted in the total yet.</div>`:""}
+      ${c.missing?`<div class="flag">${c.missing} reimbursement${c.missing>1?"s are":" is"} missing a receipt photo.</div>`:""}
+      ${state.note?`<div class="notes">${esc(state.note)}</div>`:""}
+      ${c.lines.some(l=>l.receipt)?`<div class="thumbs">${c.lines.filter(l=>l.receipt).map(l=>`<figure><img src="${l.receipt}" alt="Receipt"><figcaption>${esc(l.desc)||"Receipt"} · ${money(l.amount)}</figcaption></figure>`).join("")}</div>`:""}`;
+  }
+
+  function update(){ persist(); renderSheet(); }
+
+  function addLine(kind){
+    state.lines.push({id:uid(),kind,date:"",property:"",desc:"",hours:"",amount:"",owner:kind==="reimb"});
+    renderLines(); update(); const el=$("w-"+state.lines[state.lines.length-1].id); if(el) el.focus();
+  }
+  $("addHours").addEventListener("click",()=>addLine("hours"));
+  $("addFlat").addEventListener("click",()=>addLine("flat"));
+  $("addReimb").addEventListener("click",()=>addLine("reimb"));
+  $("allYes").addEventListener("click",()=>{ state.lines.forEach(l=>l.owner=true); renderLines(); update(); });
+  $("allNo").addEventListener("click",()=>{ state.lines.forEach(l=>l.owner=false); renderLines(); update(); });
+  $("newSheet").addEventListener("click",()=>{ $("newSheet").hidden=true; $("newConfirm").hidden=false; $("newYes").focus(); });
+  $("newNo").addEventListener("click",()=>{ $("newConfirm").hidden=true; $("newSheet").hidden=false; });
+  $("newYes").addEventListener("click",()=>{
+    state=blank(); pending=[]; renderPending();
+    $("flatAmt").value=""; $("cadence").value="biweekly"; $("replaceLines").checked=true;
+    $("copyFallback").hidden=true; $("copyFallback").value="";
+    upStatus(""); $("conHint").textContent="";
+    fillForm(); update();
+    $("newConfirm").hidden=true; $("newSheet").hidden=false;
+    status("New sheet ready. Pick a contractor, then upload PDFs or add lines.");
+    window.scrollTo({top:0}); $("pick").focus();
+  });
+
+  /* ---------- PDF upload ---------- */
+  const withTimeout = (p,ms,msg) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
+  async function pdfRows(file){
+    const lib=window.pdfjsLib;
+    if(!lib) throw new Error("The PDF reader didn't load. Check the internet connection and reload the page.");
+    try{ lib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }catch(e){}
+    const pdf=await withTimeout(lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,20000,"Opening the PDF timed out.");
+    const rows=[];
+    for(let p=1;p<=pdf.numPages;p++){
+      const tc=await (await pdf.getPage(p)).getTextContent();
+      const byY=new Map();
+      tc.items.forEach(it=>{ if(!it.str||!it.str.trim()) return; const y=Math.round(it.transform[5]/3)*3;
+        if(!byY.has(y)) byY.set(y,[]); byY.get(y).push({x:it.transform[4], s:it.str}); });
+      [...byY.keys()].sort((a,b)=>b-a).forEach(y=>{
+        rows.push(byY.get(y).sort((a,b)=>a.x-b.x).map(i=>i.s.trim()).join(" ").replace(/\s+/g," ").trim());
+      });
+    }
+    return rows;
+  }
+  function toIso(a,b,y,order){ const [m,d]=order==="dm"?[b,a]:[a,b]; if(m<1||m>12||d<1||d>31) return null; return `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`; }
+  function pickOrder(pairs){
+    if(pairs.some(([a])=>a>12)) return "dm";
+    if(pairs.some(([,b])=>b>12)) return "md";
+    const inRange=o=>pairs.filter(([a,b,y])=>{ const iso=toIso(a,b,y,o); return iso && (!state.pstart||iso>=state.pstart) && (!state.pend||iso<=state.pend); }).length;
+    return inRange("dm")>=inRange("md")?"dm":"md";
+  }
+  const dur=(h,m,s)=>Math.round(((+h)+(+m)/60+(+(s||0))/3600)*100)/100;
+
+  function parseRows(rows){
+    const text=rows.join("\n"), out={lines:[]};
+    if(/Clockify/i.test(text)){
+      const who=text.match(/^(.+?)\s+Created with Clockify/m); if(who) out.name=who[1].trim();
+      const entries=[];
+      rows.forEach(r=>{
+        if(/\btotal\b/i.test(r)) return;
+        const d=r.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/), t=r.match(/\b(\d{1,3}):(\d{2}):(\d{2})\b/);
+        if(!d||!t) return;
+        if(/\d{1,2}\/\d{1,2}\/\d{4}\s*-\s*\d{1,2}\/\d{1,2}\/\d{4}/.test(r)) return;
+        const desc=r.replace(d[0],"").replace(t[0],"").replace(/\b\d{1,2}:\d{2}\s*(AM|PM)?\b/gi,"").replace(/\s*[-–]\s*$/,"").replace(/\s+/g," ").trim();
+        entries.push({pair:[+d[1],+d[2],+d[3]], desc, hours:dur(t[1],t[2],t[3])});
+      });
+      if(entries.length){
+        const order=pickOrder(entries.map(e=>e.pair));
+        entries.forEach(e=>out.lines.push({kind:"hours",date:toIso(...e.pair,order)||"",desc:e.desc||"Hours (Clockify)",hours:e.hours}));
+        const ds=out.lines.map(l=>l.date).filter(Boolean).sort();
+        const th=out.lines.reduce((a,l)=>a+l.hours,0);
+        out.source=`Hours from Clockify detailed report: ${out.lines.length} entr${out.lines.length>1?"ies":"y"}, ${hrs(th)} hrs${ds.length?`, ${fmt(ds[0])}–${fmt(ds[ds.length-1])}`:""}.`;
+        return out;
+      }
+      const tot=text.match(/Total:?\s*(\d+):(\d{2})(?::(\d{2}))?/i);
+      if(tot){
+        const range=text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        let span="";
+        if(range){ const A=[+range[1],+range[2],+range[3]], B=[+range[4],+range[5],+range[6]]; const o=pickOrder([A,B]);
+          const a=toIso(...A,o), b=toIso(...B,o); if(a&&b) span=`${fmt(a)}–${fmt(b)}`; }
+        const clock=tot[0].replace(/Total:?\s*/i,"");
+        out.lines.push({kind:"hours",desc:`Hours logged in Clockify${span?`, ${span}`:""} (${clock})`,hours:dur(tot[1],tot[2],tot[3])});
+        out.source=`Hours from Clockify summary${span?` ${span}`:""} (${clock}).`;
+      }
+      return out;
+    }
+    rows.forEach(r=>{
+      const m=r.match(/^(.*?[A-Za-z0-9].*?)\s+\$?\s*([\d,]+\.\d{2})$/);
+      if(!m) return;
+      const desc=m[1].trim();
+      if(/\b(sub\s*total|total|tax|balance|amount due|paid|payment)\b/i.test(desc)) return;
+      if(/^\$?[\d,.\s]+$/.test(desc)) return;
+      out.lines.push({kind:"flat",desc,amount:Number(m[2].replace(/,/g,""))});
+    });
+    const inv=text.match(/Invoice\s*(?:#|No\.?|Number)\s*:?\s*([A-Za-z0-9-]{1,12})\b/i);
+    if(inv && /\d/.test(inv[1])) out.invno=inv[1];
+    for(let i=0;i<Math.min(rows.length-1,8);i++){
+      if(/^\d+\s+\S.*\b(Dr|Drive|St|Street|Ave|Avenue|Rd|Road|Ln|Lane|Blvd|Ct|Court|Cir|Circle|Way|Pl|Place|Pkwy|Trl|Ter|Hwy)\b\.?/i.test(rows[i]) && /[A-Za-z .]+,?\s+[A-Z]{2},?\s+\d{5}/.test(rows[i+1])){
+        out.address=rows[i].trim()+"\n"+rows[i+1].trim(); break; }
+    }
+    return out;
+  }
+
+  const isImage = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif)$/i.test(f.name);
+  const isPdf = f => /\.pdf$/i.test(f.name)||f.type==="application/pdf";
+
+  let pending=[];
+  function renderPending(){
+    const ul=$("fileList");
+    ul.innerHTML=pending.map((f,i)=>`<li><span class="fname">${esc(f.name)}</span><button type="button" class="del" data-i="${i}" aria-label="Remove ${esc(f.name)}">×</button></li>`).join("");
+    ul.querySelectorAll("button[data-i]").forEach(b=>b.addEventListener("click",()=>{ pending.splice(+b.dataset.i,1); renderPending(); }));
+    $("genBtn").disabled=!pending.length; $("genRow").hidden=!pending.length;
+  }
+  function addFiles(files){
+    const list=[...files].filter(f=>isPdf(f)||isImage(f));
+    if(!list.length){ upStatus("Those files can't be read. Choose a PDF, JPG or PNG."); return; }
+    list.forEach(f=>{ if(!pending.some(p=>p.name===f.name&&p.size===f.size)) pending.push(f); });
+    renderPending(); upStatus(`${pending.length} file${pending.length>1?"s":""} ready. Click Generate lines.`);
+    $("pdfs").value="";
+  }
+
+  async function generate(){
+    if(!pending.length) return;
+    const btn=$("genBtn"); btn.disabled=true; btn.textContent="Reading files…";
+    const notes=[], found=[], sources=[]; const meta={};
+    for(const f of pending){
+      upStatus(`Reading ${f.name}…`);
+      if(isImage(f)){
+        try{ const img=await shrinkImage(f);
+          found.push({kind:"reimb",date:"",property:"",desc:"Reimbursement",hours:"",amount:"",owner:true,receipt:img.data,rw:img.w,rh:img.h});
+          notes.push(`${f.name}: added as a reimbursement with the photo attached. Type the date and amount.`);
+        }catch(e){ notes.push(`${f.name}: ${e.message}`); }
+        continue;
+      }
+      let rows;
+      try{ rows=await pdfRows(f); }catch(e){ notes.push(`${f.name}: ${e.message||"couldn't open this PDF."}`); continue; }
+      if(!rows.join("").trim()){ notes.push(`${f.name} is a scanned PDF with no text to read. Type these lines in by hand.`); continue; }
+      const res=parseRows(rows);
+      if(!res.lines.length){ notes.push(`${f.name}: couldn't find any lines. Add them by hand.`); continue; }
+      const base=f.name.replace(/\.[a-z0-9]+$/i,"");
+      const fallbackDesc=/trash/i.test(base)?"Trash service":(/mow|lawn|yard/i.test(base)?"Lawn mowing":"");
+      res.lines.forEach(l=>{
+        if(!l.property){ const sp=splitProperty(l.desc); if(sp){ l.property=sp.property; l.desc=sp.rest; } }
+        if(l.property && !String(l.desc||"").trim()) l.desc=fallbackDesc;
+      });
+      found.push(...res.lines);
+      if(!res.source){
+        const fl=res.lines.filter(l=>l.kind==="flat");
+        res.source=`From "${base}"${res.invno?` (invoice #${res.invno})`:""}: ${fl.length} flat fee${fl.length>1?"s":""} totaling ${money(fl.reduce((a,l)=>a+(Number(l.amount)||0),0))}.`;
+      }
+      sources.push(res.source);
+      if(res.name && !meta.name) meta.name=res.name;
+      if(res.invno && !meta.invno) meta.invno=res.invno;
+      if(res.address && !meta.address) meta.address=res.address;
+      const sum=res.lines.reduce((s,l)=>s+(isAmt(l)?Number(l.amount)||0:0),0);
+      const h=res.lines.reduce((s,l)=>s+(l.kind==="hours"?Number(l.hours)||0:0),0);
+      notes.push(`${f.name}: ${res.lines.length} line${res.lines.length>1?"s":""}${h?` · ${hrs(h)} hrs`:""}${sum?` · ${money(sum)}`:""}.`);
+    }
+    if(found.length){
+      const replace=$("replaceLines").checked;
+      if(replace) state.lines=[];
+      found.forEach(l=>state.lines.push(Object.assign({id:uid(),date:"",property:"",hours:"",amount:"",owner:false},l)));
+      if(meta.name && (!state.name || replace)) state.name=meta.name;
+      const cc=findCon(state.name);
+      if(cc && !state.invno) state.invno=nextInvno(cc);
+      else if(!cc && meta.invno && !state.invno) state.invno=meta.invno;
+      if(meta.address && !state.address){ state.address=meta.address; notes.push("Picked up the contractor's address. Click Save contractor to remember it."); }
+      if(sources.length){ const autoNote=sources.join("\n"); state.note=(replace||!state.note)?autoNote:(state.note.trim()+"\n"+autoNote); }
+      if(cc && cc.rate && (!state.rate || replace)) state.rate=cc.rate;
+      pending=[]; renderPending();
+      fillForm(); update();
+      notes.push("Lines are in. Check them and set Bill to owner.");
+    }
+    upStatus(notes.join(" "));
+    btn.textContent="Generate lines"; btn.disabled=!pending.length;
+  }
+  $("pdfs").addEventListener("change",e=>addFiles(e.target.files));
+  $("genBtn").addEventListener("click",generate);
+  const drop=$("drop");
+  ["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over");}));
+  ["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over");}));
+  drop.addEventListener("drop",e=>{ if(e.dataTransfer&&e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+
+  /* ---------- Output ---------- */
+  function plainText(){
+    const c=calc();
+    const L=[`INVOICE ${state.invno||""}`.trim(), `Contractor: ${state.name||""}`];
+    if(state.address) L.push(`Address: ${state.address.replace(/\s*\n\s*/g,", ")}`);
+    if(state.payby) L.push(`Paid by: ${state.payby}`);
+    L.push(`Bill to: ${state.billto||""}`, `Invoice date: ${fmt(state.invdate)}`, `Pay period: ${fmt(state.pstart)} – ${fmt(state.pend)}`);
+    if(c.h) L.push(`Hourly rate: ${c.rate?money(c.rate)+"/hr":"NOT SET"}`);
+    L.push("");
+    c.lines.forEach(l=>L.push(`${l.date?fmt(l.date)+" | ":""}${l.property?l.property+" | ":""}${l.desc||"—"} | ${l.kind==="flat"?"flat":l.kind==="reimb"?"reimbursement"+(l.receipt?" (receipt in PDF)":" (no receipt)"):hrs(l.hours)+" hrs"} | ${money(lineAmount(l,c.rate))} | Bill to owner: ${l.owner?"YES":"NO"}`));
+    L.push("");
+    if(c.h) L.push(`Hours: ${hrs(c.h)} hrs = ${money(c.hAmt)}`);
+    if(c.flat) L.push(`Flat fees: ${money(c.flat)}`);
+    if(c.reimb) L.push(`Reimbursements: ${money(c.reimb)}`);
+    L.push(`TOTAL DUE: ${money(c.total)}`);
+    if(state.note) L.push("", "Note: "+state.note);
+    return L.join("\n");
+  }
+  $("copyText").addEventListener("click",()=>{
+    const t=plainText(), fb=$("copyFallback");
+    const show=()=>{ fb.value=t; fb.hidden=false; fb.focus(); fb.select(); status("Copy didn't go through. The text is selected below; press Ctrl/Cmd+C."); };
+    try{ navigator.clipboard.writeText(t).then(()=>{ fb.hidden=true; status("Copied. Paste it into your email."); }, show); }catch(e){ show(); }
+  });
+
+  function buildPdf(){
+    const { jsPDF } = window.jspdf; const c=calc();
+    const doc=new jsPDF({unit:"pt",format:"letter"}); const W=612, M=50; let y=64;
+    const gray=()=>doc.setTextColor(110), ink=()=>doc.setTextColor(20);
+    doc.setFont("helvetica","bold"); doc.setFontSize(26); doc.text("INVOICE",M,y);
+    doc.setFontSize(10); doc.setFont("helvetica","normal");
+    const metaRows=[["Invoice #",state.invno||"—"],["Date",fmt(state.invdate)],["Hourly rate",c.rate?money(c.rate)+"/hr":"—"]];
+    if(state.payby) metaRows.push(["Paid by",state.payby]);
+    metaRows.forEach((m,i)=>{ gray(); doc.text(m[0],W-M-150,y-16+i*14); ink(); doc.text(String(m[1]),W-M,y-16+i*14,{align:"right"}); });
+    y+=24; doc.setFont("helvetica","bold"); doc.setFontSize(12); doc.text(state.name||"",M,y);
+    if(state.address){ doc.setFont("helvetica","normal"); doc.setFontSize(10); gray();
+      String(state.address).split(/\n/).map(t=>t.trim()).filter(Boolean).forEach(t=>{ y+=13; doc.text(t,M,y); }); ink(); }
+    if(state.payby) y=Math.max(y,64+30);
+    y+=14; doc.setLineWidth(1.5); doc.setDrawColor(20); doc.line(M,y,W-M,y);
+    y+=24; doc.setFontSize(8); gray(); doc.text("BILL TO",M,y); doc.text("PAY PERIOD",W/2,y);
+    y+=14; doc.setFontSize(11); ink(); doc.text(state.billto||"",M,y); doc.text(`${fmt(state.pstart)} – ${fmt(state.pend)}`,W/2,y);
+    y+=30;
+    const X={date:M, prop:M+58, desc:M+160, hrs:W-M-150, amt:W-M-70, own:W-M};
+    const header=()=>{ doc.setFontSize(8); gray(); doc.setFont("helvetica","bold");
+      doc.text("DATE",X.date,y); doc.text("PROPERTY",X.prop,y); doc.text("DESCRIPTION",X.desc,y); doc.text("HOURS",X.hrs,y,{align:"right"});
+      doc.text("AMOUNT",X.amt,y,{align:"right"}); doc.text("BILL OWNER",X.own,y,{align:"right"});
+      y+=6; doc.setLineWidth(.5); doc.setDrawColor(200); doc.line(M,y,W-M,y);
+      doc.setFont("helvetica","normal"); doc.setFontSize(10); ink(); };
+    header();
+    c.lines.forEach(l=>{
+      const desc=doc.splitTextToSize(l.desc||"—", X.hrs-X.desc-36);
+      const prop=doc.splitTextToSize(l.property||"—", X.desc-X.prop-8);
+      const nl=Math.max(desc.length,prop.length);
+      if(y+nl*12+16>730){ doc.addPage(); y=64; header(); }
+      y+=15;
+      doc.text(l.date?fmt(l.date):"",X.date,y); doc.text(prop,X.prop,y); doc.text(desc,X.desc,y);
+      doc.text(isAmt(l)?"—":hrs(l.hours),X.hrs,y,{align:"right"});
+      doc.text(money(lineAmount(l,c.rate)),X.amt,y,{align:"right"});
+      doc.setFont("helvetica","bold"); if(l.owner) doc.setTextColor(29,122,79); else gray();
+      doc.text(l.owner?"YES":"NO",X.own,y,{align:"right"}); doc.setFont("helvetica","normal"); ink();
+      y+=(nl-1)*12+6; doc.line(M,y,W-M,y);
+    });
+    if(y>600){ doc.addPage(); y=64; }
+    y+=22; const tx=W-M-210;
+    if(c.h){ doc.text(`Hours (${hrs(c.h)} hrs)`,tx,y); doc.text(money(c.hAmt),W-M,y,{align:"right"}); y+=15; }
+    if(c.flat){ doc.text("Flat fees",tx,y); doc.text(money(c.flat),W-M,y,{align:"right"}); y+=15; }
+    if(c.reimb){ doc.text("Reimbursements",tx,y); doc.text(money(c.reimb),W-M,y,{align:"right"}); y+=15; }
+    y-=5; doc.setLineWidth(1.5); doc.setDrawColor(20); doc.line(tx,y,W-M,y);
+    y+=18; doc.setFont("helvetica","bold"); doc.setFontSize(13);
+    doc.text("Total due",tx,y); doc.text(money(c.total),W-M,y,{align:"right"});
+    doc.setFont("helvetica","normal"); doc.setFontSize(10); ink();
+    if(state.note){ y+=34; doc.setFontSize(8); gray(); doc.text("NOTE",M,y); y+=13; doc.setFontSize(10); ink();
+      doc.text(doc.splitTextToSize(state.note,W-2*M),M,y); }
+    c.lines.filter(l=>l.kind==="reimb"&&l.receipt).forEach((l,i)=>{
+      doc.addPage(); let yy=64;
+      doc.setFont("helvetica","bold"); doc.setFontSize(14); ink(); doc.text(`Receipt ${i+1}`,M,yy);
+      doc.setFont("helvetica","normal"); doc.setFontSize(10); yy+=18;
+      doc.text(doc.splitTextToSize(`${l.property?l.property+" · ":""}${l.desc||"Reimbursement"} · ${money(l.amount)}${l.date?" · "+fmt(l.date):""} · Bill to owner: ${l.owner?"YES":"NO"}`, W-2*M),M,yy);
+      yy+=24;
+      const maxW=W-2*M, maxH=792-yy-50, rw=l.rw||1000, rh=l.rh||1000, k=Math.min(maxW/rw,maxH/rh);
+      try{ doc.addImage(l.receipt,"JPEG",M,yy,rw*k,rh*k); }catch(e){ doc.text("(Receipt image could not be added.)",M,yy+12); }
+    });
+    return doc.output("blob");
+  }
+  $("savePdf").addEventListener("click",()=>{
+    const c=calc();
+    if(!c.lines.length){ status("Add at least one line first."); return; }
+    if(c.needsRate){ status("Enter the hourly rate first so the hours are included."); $("rate").focus(); return; }
+    if(!window.jspdf){ status("The PDF tool didn't load. Check the internet connection and reload, or use Copy for email."); return; }
+    const who=(state.name||"contractor").trim().replace(/\s+/g,"-");
+    const fname=`${who}-Invoice-${state.invno||""}-${state.pend||""}.pdf`.replace(/-+/g,"-");
+    try{ download(buildPdf(), fname); recordInvno(); status(`PDF saved to your Downloads as ${fname}.`); }
+    catch(e){ status("Couldn't make the PDF. Use Copy for email instead."); }
+  });
+
+  /* ---------- Contractor picker ---------- */
+  function syncPick(){
+    const pick=$("pick"), cur=findCon(state.name);
+    const sorted=[...contractors].sort((a,b)=>a.name.localeCompare(b.name));
+    pick.innerHTML='<option value="">Choose a contractor…</option>'+
+      sorted.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.rate?` — ${money(c.rate)}/hr`:""}${c.flat?` — ${money(c.flat)} flat`:""}</option>`).join("")+
+      '<option value="__new">+ New contractor…</option>';
+    const isNew=!!state.name && !cur;
+    pick.value = cur ? cur.id : (isNew ? "__new" : "");
+    $("nameWrap").hidden = !isNew && pick.value!=="__new";
+    if(cur && document.activeElement!==$("flatAmt")) $("flatAmt").value=cur.flat||"";
+    if(cur && document.activeElement!==$("cadence")) $("cadence").value=cur.cadence==="monthly"?"monthly":"biweekly";
+    $("conHint").textContent = !state.name ? "" :
+      (cur && cur.flat && !cur.rate) ? `Saved: ${cur.name}, ${money(cur.flat)} flat each pay period.` :
+      (cur && Number(cur.rate)===Number(state.rate)) ? `Saved: ${cur.name} at ${money(cur.rate)}/hr.` :
+      cur ? `Saved rate is ${cur.rate?money(cur.rate)+"/hr":"blank"}. Save to update it.` : "Not on the list yet. Save to remember this rate.";
+  }
+  $("pick").addEventListener("change",()=>{
+    const v=$("pick").value;
+    if(v==="__new"){ state.name=""; state.rate=""; $("name").value=""; $("rate").value=""; $("nameWrap").hidden=false; $("name").focus(); update(); $("conHint").textContent="Type the name and rate, then save."; return; }
+    const c=contractors.find(x=>x.id===v); let msg="";
+    if(c){ state.name=c.name; state.rate=c.rate??""; state.billto=c.billto||state.billto;
+      state.invno=nextInvno(c); state.address=c.address||""; state.payby=c.payby||"";
+      msg+=`Invoice # set to ${state.invno}. `;
+      const mode=c.cadence==="monthly"?"monthly":"biweekly"; setPeriod(currentToInvoice(mode));
+      msg+=`${mode==="monthly"?"Monthly":"2-week"} pay period set to ${fmt(state.pstart)}–${fmt(state.pend)}. `;
+      if(Number(c.flat)>0 && !state.lines.some(l=>l.standing)){
+        state.lines.push({id:uid(),kind:"flat",date:"",property:"",desc:`Flat pay, ${shortDate(state.pstart)}–${shortDate(state.pend)}`,hours:"",amount:Number(c.flat),owner:false,standing:true});
+        renderLines(); msg+=`Added the ${money(c.flat)} flat pay line.`;
+      }
+    } else state.name="";
+    fieldIds.forEach(k=>{ $(k).value=state[k]??""; }); update(); syncPick(); syncPeriod();
+    if(msg) status(msg.trim());
+  });
+  ["name","rate"].forEach(k=>$(k).addEventListener("input",()=>{
+    if($("pick").value==="__new" && !findCon(state.name)){ $("conHint").textContent="Not on the list yet. Save to remember this rate."; return; }
+    syncPick();
+  }));
+  $("saveCon").addEventListener("click",()=>{
+    const name=(state.name||"").trim(), rate=Number(state.rate)||0;
+    if(!name){ $("conHint").textContent="Enter a contractor name first."; return; }
+    const flat=Number($("flatAmt").value)||"", cadence=$("cadence").value==="monthly"?"monthly":"biweekly";
+    const prev=findCon(name)||{};
+    const rec={id:slug(name), name, rate, billto:state.billto||"", flat, cadence, address:state.address||"", payby:state.payby||"", lastInvno:Number(prev.lastInvno)||0};
+    const i=contractors.findIndex(c=>c.id===rec.id);
+    if(i>=0) contractors[i]=rec; else contractors.push(rec);
+    saveCons(); syncPick(); syncPeriod();
+    $("conHint").textContent=`Saved ${name}${rate?` at ${money(rate)}/hr`:""}${flat?`, ${money(flat)} flat`:""}.`;
+  });
+
+  /* ---------- Backup and restore ---------- */
+  $("backupBtn").addEventListener("click",()=>{
+    const data={app:"contractor-invoice-builder",saved:new Date().toISOString(),contractors,properties};
+    download(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}), `invoice-builder-backup-${today()}.json`);
+    status("Backup downloaded. Keep it somewhere safe in case this browser's data gets cleared.");
+  });
+  $("restoreFile").addEventListener("change",async e=>{
+    const f=e.target.files&&e.target.files[0]; if(!f) return;
+    try{
+      const data=JSON.parse(await f.text());
+      if(!Array.isArray(data.contractors)) throw new Error("bad");
+      const byId=new Map(contractors.map(c=>[c.id,c]));
+      data.contractors.forEach(c=>{ if(c&&c.id&&c.name){ const old=byId.get(c.id);
+        if(old) c.lastInvno=Math.max(Number(old.lastInvno)||0,Number(c.lastInvno)||0);
+        byId.set(c.id,c); } });
+      contractors=[...byId.values()]; saveCons();
+      if(Array.isArray(data.properties)) data.properties.forEach(p=>addProperty(p));
+      syncPick(); renderLines();
+      status(`Restored ${data.contractors.length} contractor${data.contractors.length===1?"":"s"} from the backup.`);
+    }catch(err){ status("That file isn't a backup from this page."); }
+    e.target.value="";
+  });
+
+  fillForm(); update();
+})();
+</script>
+</body>
+</html>
